@@ -4,10 +4,6 @@
 	"main": "index.js",
 	"author": "solutions@zohocatalyst.com",
 	"dependencies": {
-		"zcatalyst-sdk-node": "2.5.1",
-		"fs": "0.0.1-security",
-		"https": "1.0.0",
-		"querystring": "0.2.1",
-		"request": "^2.88.2"
+		"zcatalyst-sdk-node": "3.4.0"
 	}
 }

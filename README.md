@@ -1,63 +1,170 @@
-#### Data Store Analytics Sync CodeLib Solution
+# Data Store Analytics Sync
 
-The Data Store Analytics Sync CodeLib solution enables you to export data in bulk from the Catalyst Cloud Scale Data Store table to a table in Zoho Analytics, and also maintain a sync between the two data sources.
+**See your Catalyst app's data in Zoho Analytics reports - always up to date, with no manual exports.**
 
-**Note:** You can get more detailed information on the steps to install and configure the Data Store Analytics Sync CodeLib solution from your Catalyst console. You must navigate to the bottom of your Catalyst console, where you will find the _Catalyst CodeLib_ section. You can click the **Data Store Analytics Sync CodeLib** tile to access the steps.
+## What it does
 
-#### How does the CodeLib solution work?
+```mermaid
+flowchart LR
+    app(["Your app"]) -- "saves data" --> store[("Catalyst<br/>Data Store")]
+    store -- "1. Copies everything once" --> analytics[("Zoho<br/>Analytics")]
+    store -- "2. Sends every change after that" --> analytics
+    analytics --> reports(["Your reports<br/>and dashboards"])
+```
 
-Upon installing this CodeLib solution, predefined Catalyst components specific to the solution will be configured in your project automatically. These include two [Catalyst Serverless functions](https://docs.catalyst.zoho.com/en/serverless/help/functions/introduction/) (one [Event](https://docs.catalyst.zoho.com/en/serverless/help/functions/event-functions/) and one [Advanced I/O](https://docs.catalyst.zoho.com/en/serverless/help/functions/advanced-io/)) in **Node.js** and a cache segment in the [Catalyst Cloud Scale Cache](https://docs.catalyst.zoho.com/en/cloud-scale/help/cache/introduction/) component. We will need to configure an event rule in the [Catalyst Component Event Listener](https://docs.catalyst.zoho.com/en/cloud-scale/help/event-listeners/component-event-listeners/) component manually.
+1. **Copy everything once.** With one request, every row of a Data Store table is copied into a Zoho Analytics table of the same name. Large tables are fine: the copy runs in the background, a few thousand rows at a time.
+2. **Keep it current.** From then on, every row your app adds, changes or deletes is sent to Zoho Analytics within moments, so your reports always show today's numbers.
 
-First, you will need a Zoho Analytics account to implement this CodeLib solution. We have implemented the [Zoho Analytics SDK](https://css.zohostatic.com/analytics/restapi/v2/m2/docs/nodejs/) package in the functions code of our CodeLib solution. To authenticate and access the resources of your Zoho Analytics account securely, you will need to register a self-client application from Zoho's [API console for OAuth configuration](https://api-console.zoho.com/). Make sure you note down the generated Client ID and Client secret credentials for accessing your Zoho Analytics account. You can then refer to [this](https://docs.catalyst.zoho.com/en/api/oauth2/generate-access-and-refresh-token/#GenerateAccessandRefreshToken) page for the steps to generate access and refresh tokens. You will need to configure these credentials as [environmental variables](https://docs.catalyst.zoho.com/en/serverless/help/functions/implementation/#environmental-variables) in the Catalyst Functions component after the CodeLib solution is installed.
+## Why use it
 
-You will also need to configure a key named **CODELIB_SECRET_KEY** in the functions, and pass this in the request header every time you try to access any endpoints of the pre-configured functions in the CodeLib solution. This key allows you to access the Catalyst resources of the CodeLib solution securely.
+- **No exports, no spreadsheets** - your reports read live data, not last week's download.
+- **Any size of table** - from a few rows to millions.
+- **Safe to repeat** - copying a table again updates what is already there instead of creating duplicates.
+- **Works in every region** - US, EU, India, Australia, Japan, China, Canada and Saudi Arabia.
 
-Upon the installation of the CodeLib solution, when you invoke the **/import** endpoint of the **zoho_analytics_datastore_sync_routes_handler** ([Advanced I/O](https://docs.catalyst.zoho.com/en/serverless/help/functions/advanced-io/)) function as a _cURL_ request, a key is auto-created in the cache segment (**ZohoAnalyticsDatastoreSync**). The [Catalyst Data Store Bulk Read API](https://docs.catalyst.zoho.com/en/api/code-reference/cloud-scale/data-store/bulk-read-rows/create-bulk-read-job/#CreateBulkReadJob) is invoked to read data in bulk from the Data Store table and a maximum of 200,000 data rows can be read at a single point of time. For this purpose, you will need to pass the Catalyst Data Store table name, along with other necessary details, in the request payload of the cURL request. These details include the organization ID, workspace ID and view ID in Zoho Analytics.
+## Before you start
 
-After the first 200,000 records are read, the response is sent to the callback URL **/export-datastore**. This endpoint handles the logic to update the corresponding [download URL](https://docs.catalyst.zoho.com/en/api/code-reference/cloud-scale/data-store/bulk-read-rows/download-bulk-read-result/#DownloadBulkReadResult) response the auto-created cache segment (**ZohoAnalyticsData storeSync**). This process repeats itself until all the records from the respective table in the Data Store is read. After the first download URL is updated in the cache segment, the [Zoho Analytics Bulk Import API](https://www.zoho.com/analytics/api/v2/bulk-api/import-data/existing-table.html) is invoked. This API handles the logic to fetch data from the download URL and import them to the view in Zoho Analytics. Now, the response is sent to the configured callback URL **/import-analytics.**
+You need:
 
-The **/import-analytics** endpoint handles the logic to invoke the Bulk Import API until all the records are imported to the view in Zoho Analytics. After all of them are imported, the key in the cache segment is automatically deleted and the response of the bulk import job is returned by the **zoho_analytics_datastore_sync_routes_handler** function. You can also check the status of the bulk import operation in the [Catalyst Application Logs](https://docs.catalyst.zoho.com/en/devops/help/logs/application-logs/) component.
+- A **Catalyst project** with your app's data in the Data Store.
+- A **Zoho Analytics** account, with the workspace where the tables should go.
+- This **CodeLib installed** in your project. You can find the installation guide in your Catalyst console: open the **Catalyst CodeLib** section at the bottom of the console and click the **Data Store Analytics Sync CodeLib** tile.
 
-You will need to configure the OAuth credentials as environmental variables in this Advanced I/O function(**zoho_analytics_datastore_sync_routes_handler**) and also the event function(**zoho_analytics_datastore_sync_record_handler**) to securely access the resources in your Zoho Analytics account. For more details on the configurations to be made, please refer to the _How to use_ section in the console.
+## Set it up
 
-You can also update the data in a single row in Analytics by invoking the **/row** endpoint of the **zoho_analytics_datastore_sync_routes_handler** function. The rowID, tablename, orgid, workspaceid, viewid, and the action (either insertion or updation of rows) must be passed as parameters in the request payload to the **/row** endpoint. This endpoint handles the logic to fetch the data from the particular row in the Catalyst Cloud Scale Data Store and update it in the corresponding view in Zoho Analytics. The status of the operation will be returned by the **zoho_analytics_datastore_sync_routes_handler** function.
+### Step 1 - Let the CodeLib use your Zoho Analytics account
 
-However, you can't delete a particular row in Analytics directly by invoking this endpoint. In that case, you will need to perform the delete operation manually.
+Create a [Catalyst connection](https://docs.catalyst.zoho.com/en/cloud-scale/help/connections/introduction/) to your Zoho Analytics account. Catalyst signs in to Zoho Analytics for the CodeLib and keeps the sign-in fresh, so no passwords or tokens go into the settings.
 
-You can configure a Catalyst Application Alert in order to track the bulk import job. You can simply add the email recipients to whom you need to intimate the status of the bulk import job as a Notifier under the **Notify Emails** section while configuring the application alert. In the cases when a particular row has failed in the bulk import operation, you can update that specific row by invoking the **/row** endpoint of the **zoho_analytics_datastore_sync_routes_handler** function. For more details on the configurations to be made in the application alert, please refer to the _How to use_ section in the console.
+1. In the Catalyst console, open **Connections** and create a connection for **Zoho Analytics**, one of the default services, so no client registration is needed.
+2. Select the scopes below and sign in with your Zoho Analytics account.
+3. Note the connection's **link name**; it goes into the settings in step 2.
 
-To maintain a sync between the Data Store table and the Analytics view, you can configure an event rule in the Catalyst Component Event Listeners component and associate it with the Event function (**zoho_analytics_datastore_sync_record_handler**). Please refer to the _How to use_ section in the console to know the configurations to be made in the event rule. The event listener will be configured to listen to any operations being made to the Data Store table. Whenever it encounters an insertion or updation event, it invokes the corresponding Catalyst Event function (**zoho_analytics_datastore_sync_record_handler**).
+```
+ZohoAnalytics.metadata.read,ZohoAnalytics.modeling.create,ZohoAnalytics.data.create,ZohoAnalytics.data.update,ZohoAnalytics.data.delete
+```
 
-This function handles the logic to monitor the Catalyst Cloud Scale Data Store table and ensures any updates made to it is reflected in the corresponding view in Zoho Analytics. Also note that you will need to configure the list of Data Store tables that need to be in sync, in this rule under the Event Listeners component in the Catalyst console.
+| Scope | Lets the CodeLib |
+| --- | --- |
+| `ZohoAnalytics.metadata.read` | Find the Analytics table with the same name as a Data Store table |
+| `ZohoAnalytics.modeling.create` | Create that Analytics table on the first copy or update |
+| `ZohoAnalytics.data.create` | Copy rows in and add new rows |
+| `ZohoAnalytics.data.update` | Update changed rows |
+| `ZohoAnalytics.data.delete` | Delete removed rows |
 
-**Note:**
+### Step 2 - Fill in the settings
 
-- The Catalyst resources pre-configured as a part of the CodeLib solution are not subject to HIPPA complaince. If you are working with ePHI and other sensitive user data, we strongly recommend you to make use of [Catalyst's HIPAA compliance](https://docs.catalyst.zoho.com/en/getting-started/hipaa-compliance/) support. You can enable the PII/ePHI validator for for the necessary columns in the Data Store tables.
+In your project folder, fill in these [environment variables](https://docs.catalyst.zoho.com/en/serverless/help/functions/implementation/#environmental-variables) under `env_variables` in `functions/<function>/catalyst-config.json` of all three functions, then deploy the functions again with `catalyst deploy --only functions`. If one is missing, the function stops and names it in the logs.
 
-- You can get more detailed information on the steps to install and configure the Data Store Analytics Sync CodeLib solution from the **_Catalyst CodeLib_** section in your Catalyst console.
+| Setting | What to enter |
+| --- | --- |
+| `ANALYTICS_CONNECTION_NAME` | The link name of the connection from step 1 |
+| `ORG_ID` | Your Zoho Analytics organization ID |
+| `WORKSPACE_ID` | The Zoho Analytics workspace the tables go to |
+| `ZOHO_REGION` | Your region: `us`, `eu`, `in`, `au`, `jp`, `cn`, `ca` or `sa` |
+| `CODELIB_SECRET_KEY` | A password of your choice, needed to call the CodeLib (only in `zoho_analytics_datastore_sync_routes_handler`) |
 
-####
+### Step 3 - Turn on automatic updates
 
-#### Resources Involved
+In the Catalyst console, open **Signals** (click **Start Exploring** the first time) and:
 
-The following Catalyst resources are used as a part of the Data Store Analytics Sync CodeLib solution:
+1. Add a Catalyst publisher for the **Data Store**, with **Event Ordering** enabled.
+2. Create a rule with the **row_inserted**, **row_updated** and **row_deleted** events of the tables you want in Zoho Analytics.
+3. Choose the **zoho_analytics_datastore_sync_record_handler** function as the target.
 
-**[Catalyst Serverless Functions](https://docs.catalyst.zoho.com/en/serverless/help/functions/introduction/):**
+### Step 4 - Copy your tables
 
-This **zoho_analytics_datastore_sync_routes_handler([Advanced I/O](https://docs.catalyst.zoho.com/en/serverless/help/functions/advanced-io/))** function handles the logic to export all the records of a Catalyst Data Store table in bulk to a view in Zoho Analytics. It also allows you to update a single row in the Zoho Analytics view.
+Copy each table that already has rows once, as shown below. Automatic updates keep it current from then on.
 
-The **zoho_analytics_datastore_sync_record_handler([Event](https://docs.catalyst.zoho.com/en/serverless/help/functions/event-functions/)**) function is invoked when any insert or update event occurs in the Data Store table. The event listener associated with this function monitors the Data Store table and invokes the event function on occurence of any events.
+A new, empty table needs no copy: once it is in the Signals rule, its first change creates its Zoho Analytics table.
 
-**[Catalyst Cloud Scale Event Listener](https://docs.catalyst.zoho.com/en/cloud-scale/help/event-listeners/introduction/):**
+## Use it
 
-We will be configuring an event rule in the [Catalyst Component Event Listener](https://docs.catalyst.zoho.com/en/cloud-scale/help/event-listeners/component-event-listeners/) of your project:
+All requests go to `https://<your-project-domain>/server/zoho_analytics_datastore_sync_routes_handler` and need your `CODELIB_SECRET_KEY` in the `catalyst-codelib-secret-key` header.
 
-- **ZohoAnalyticsDatastoreSyncRecord:** This event rule is configured to invoke the **zoho_analytics_datastore_sync_record_handler** Event function.
+### Copy a whole table
 
-**[Catalyst Cloud Scale Cache](https://docs.catalyst.zoho.com/en/cloud-scale/help/cache/introduction/) :**
+```bash
+curl -X POST "https://<your-project-domain>/server/zoho_analytics_datastore_sync_routes_handler/import" \
+  -H "catalyst-codelib-secret-key: <your secret key>" \
+  -H "Content-Type: application/json" \
+  -d '{ "tableName": "Orders" }'
+```
 
-The cache segment (**ZohoAnalyticsDatastoreSync**) is used to store the download URLs of the bulk read API response temporarily.
+| Field | What to send |
+| --- | --- |
+| `tableName` | The Data Store table name: letters, digits and underscores, up to 100 characters |
 
-**[Catalyst DevOps Application Alerts :](https://docs.catalyst.zoho.com/en/devops/help/application-alerts/introduction/)**
+Returns `200` once the copy has started. The copy runs in the background. Follow it in the Catalyst [application logs](https://docs.catalyst.zoho.com/en/devops/help/logs/application-logs/).
 
-You can create and configure an application alert (**Failed_to_update_analytics**) to send emails to the required email recipients with the details of the failed Data Store rows during the bulk import operation. Also note that creating and configuring an application alert is completely optional.
+### Fix a single row
+
+If one row in Zoho Analytics is missing or out of date, send it again:
+
+```bash
+curl -X POST "https://<your-project-domain>/server/zoho_analytics_datastore_sync_routes_handler/row" \
+  -H "catalyst-codelib-secret-key: <your secret key>" \
+  -H "Content-Type: application/json" \
+  -d '{ "tableName": "Orders", "rowId": "3215000000123456", "action": "update" }'
+```
+
+| Field | What to send |
+| --- | --- |
+| `tableName` | The Data Store table name |
+| `rowId` | The row's ROWID in quotes, for example `"3215000000123456"`. Sent without quotes, large IDs can change and point to the wrong row |
+| `action` | `insert` or `update` copies the row from the Data Store; `delete` removes it from Zoho Analytics |
+
+Returns `200` when the row is done.
+
+### What you get back
+
+| Status | When |
+| --- | --- |
+| `200` | Done (`/row`) or started (`/import`) |
+| `400` | A field is missing or invalid, the table has no rows, the row is not in the Data Store, or the table is already being copied |
+| `401` | The secret key header is missing or wrong |
+| `403` | Zoho Analytics denies access, for example when the connection lacks a scope |
+| `404` | The Data Store table, its Zoho Analytics table, or the row in Zoho Analytics was not found |
+| `409` | Zoho Analytics reports a conflict, such as a table that already exists |
+| `500` | Anything else; the details are in the application logs |
+
+## Note
+
+- **Table names match.** Each Data Store table goes to the Zoho Analytics table with exactly the same name. The copy or the table's first automatic update creates it if it does not exist.
+- **One copy of a table at a time.** A second copy of the same table is refused until the first one finishes.
+- **Copying several tables at once:** the CodeLib's job pool **AnalyticsTableImport** has 256 MB, so it copies one table at a time and queues the rest. Give it more memory in **Job Scheduling** to copy several tables at once.
+- **Avoid editing a table while it is being copied.** A row changed during the copy can end up with its old value in Zoho Analytics. If that happens, send the row again with **Fix a single row**.
+- **Rows deleted while automatic updates were off** stay in Zoho Analytics, even after a new copy. Remove them with **Fix a single row** and `delete`.
+- **To stop a copy**, delete the key `Analytics_<tableName>` from the `ZohoAnalyticsDatastoreSync` cache segment. The copy stops at its next step.
+- **Not copied:** the Data Store's own `CREATORID`, `CREATEDTIME` and `MODIFIEDTIME` columns.
+- **Get an email when something fails:** create an [application alert](https://docs.catalyst.zoho.com/en/devops/help/application-alerts/introduction/) on the CodeLib's error logs and add recipients under **Notify Emails**.
+- **Sensitive data:** the Catalyst resources of this CodeLib are not subject to HIPAA compliance. If you work with ePHI or other sensitive user data, use [Catalyst's HIPAA compliance](https://docs.catalyst.zoho.com/en/getting-started/hipaa-compliance/) support and enable the PII/ePHI validator for the necessary Data Store columns.
+
+---
+
+## Under the hood
+
+### What the CodeLib installs
+
+| Resource | Created by | Purpose |
+| --- | --- | --- |
+| [Advanced I/O function](https://docs.catalyst.zoho.com/en/serverless/help/functions/advanced-io/) `zoho_analytics_datastore_sync_routes_handler` | CodeLib install | `/import` and `/row` |
+| [Job function](https://docs.catalyst.zoho.com/en/serverless/help/functions/job-functions/) `zoho_analytics_datastore_sync_import_handler` | CodeLib install | Copies a table into Zoho Analytics, a batch at a time |
+| [Event function](https://docs.catalyst.zoho.com/en/serverless/help/functions/event-functions/) `zoho_analytics_datastore_sync_record_handler` | CodeLib install | Applies each Signals delivery of row changes to Zoho Analytics |
+| [Cache](https://docs.catalyst.zoho.com/en/cloud-scale/help/cache/introduction/) segment `ZohoAnalyticsDatastoreSync` | CodeLib install | Marks the tables being copied, so a table is never copied twice at once |
+| [Job Scheduling](https://docs.catalyst.zoho.com/en/job-scheduling/help/jobpool/introduction/) job pool `AnalyticsTableImport` | CodeLib install | Runs the copy's jobs, one at a time at 256 MB |
+| [Signals](https://docs.catalyst.zoho.com/en/signals/) rule | You (step 3) | Sends Data Store row events to the event function |
+
+### How a copy runs
+
+1. `/import` locks the table in the cache segment with a token created for this copy, finds or creates the Zoho Analytics table, and submits the first job to the **AnalyticsTableImport** pool.
+2. The job reads the table in ROWID order and sends batches of up to 3,000 rows (or about 10 MB) to Zoho Analytics. Rows are matched on ROWID, so existing rows are updated instead of duplicated.
+3. After 10 minutes, the job submits the next job with the last ROWID it copied, well inside a job's 15 minute limit. The job that reaches the end of the table unlocks it.
+
+Between batches the job pauses for half a second. If Zoho Analytics is busy (too many requests, a server error or a failed connection), the job waits 30, 60 and then 120 seconds and sends the batch again, which is safe as rows are matched on ROWID. If it is still busy after that, the copy stops, the table is unlocked and the error is in the logs; run the copy again later.
+
+A job continues only while the table's lock holds its copy's token. Every batch renews the lock, and the lock expires 6 hours after the last batch, so a stuck copy does not block a table for long.
+
+### How automatic updates run
+
+Signals sends row changes in batches. For each batch, the event function keeps only each row's latest change, then makes one add-or-update call and one delete call per table. If a table in the batch has no Zoho Analytics table yet, the event function creates it with the table's columns first. If two batches create the same table at once, one of them fails and Signals retries it.

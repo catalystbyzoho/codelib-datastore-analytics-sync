@@ -18,19 +18,22 @@ jobs:
       - name: Cloning repository
         uses: actions/checkout@v2
 
-      - name: Installing node-18
+      - name: Installing node-22
         uses: actions/setup-node@v2
         with:
-          node-version: "18"
+          node-version: "24"
 
       - name: Installing Catalyst CLI
-        run: npm i -g zcatalyst-cli@1.17.3
+        run: npm i -g zcatalyst-cli@1.30.0
 
       - name: Downloading dependencies for zoho_analytics_datastore_sync_record_handler
         working-directory: ./functions/zoho_analytics_datastore_sync_record_handler
         run: npm install --omit=dev
       - name: Downloading dependencies for zoho_analytics_datastore_sync_routes_handler
         working-directory: ./functions/zoho_analytics_datastore_sync_routes_handler
+        run: npm install --omit=dev
+      - name: Downloading dependencies for zoho_analytics_datastore_sync_import_handler
+        working-directory: ./functions/zoho_analytics_datastore_sync_import_handler
         run: npm install --omit=dev
 
       - name: Deploying to Catalyst
@@ -45,6 +48,9 @@ jobs:
       - name: Creating a zip for zoho_analytics_datastore_sync_routes_handler
         working-directory: ./functions/zoho_analytics_datastore_sync_routes_handler
         run: zip -r ../../release/functions/zoho_analytics_datastore_sync_routes_handler.zip .
+      - name: Creating a zip for zoho_analytics_datastore_sync_import_handler
+        working-directory: ./functions/zoho_analytics_datastore_sync_import_handler
+        run: zip -r ../../release/functions/zoho_analytics_datastore_sync_import_handler.zip .
 
       - name: Copying project-template-1.0.0.json
         run: cp project-template-1.0.0.json release/project-template-1.0.0.json

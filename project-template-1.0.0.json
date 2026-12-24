@@ -7,18 +7,17 @@
       "type" : "function",
       "name" : "zoho_analytics_datastore_sync_record_handler",
       "properties" : {
-        "stack" : "node16",
+        "stack" : "node24",
         "code" : {
           "path" : "functions/zoho_analytics_datastore_sync_record_handler.zip"
         },
         "configuration" : {
           "environment" : {
             "variables" : {
-              "CLIENT_ID": "YOUR CLIENT_ID",
-              "CLIENT_SECRET": "YOUR CLIENT_SECRET",
-              "REFRESH_TOKEN": "YOUR REFRESH_TOKEN",
+              "ANALYTICS_CONNECTION_NAME": "YOUR ANALYTICS_CONNECTION_NAME",
               "ORG_ID" : "YOUR ORG_ID",
-              "WORKSPACE_ID" : "YOUR WORKSPACE_ID"
+              "WORKSPACE_ID" : "YOUR WORKSPACE_ID",
+              "ZOHO_REGION" : "us"
             }
            },
           "memory" : 256
@@ -31,24 +30,59 @@
       "type" : "function",
       "name" : "zoho_analytics_datastore_sync_routes_handler",
       "properties" : {
-        "stack" : "node16",
+        "stack" : "node24",
         "code" : {
           "path" : "functions/zoho_analytics_datastore_sync_routes_handler.zip"
         },
         "configuration" : {
           "environment" : {
             "variables" : {
-              "CLIENT_ID": "YOUR CLIENT_ID",
-              "CLIENT_SECRET": "YOUR CLIENT_SECRET",
-              "REFRESH_TOKEN": "YOUR REFRESH_TOKEN",
-              "AUTH_HOST" : "https://accounts.zoho.com/oauth/v2/token",
-              "CODELIB_SECRET_KEY" : "CODELIB_FAKE_KEY"
+              "ANALYTICS_CONNECTION_NAME": "YOUR ANALYTICS_CONNECTION_NAME",
+              "ORG_ID" : "YOUR ORG_ID",
+              "WORKSPACE_ID" : "YOUR WORKSPACE_ID",
+              "CODELIB_SECRET_KEY" : "CODELIB_FAKE_KEY",
+              "ZOHO_REGION" : "us"
             }
            },
           "memory" : 256
         },
         "type" : "applogic",
         "name" : "zoho_analytics_datastore_sync_routes_handler"
+      },
+      "dependsOn" : [ ]
+    }, {
+      "type" : "function",
+      "name" : "zoho_analytics_datastore_sync_import_handler",
+      "properties" : {
+        "stack" : "node24",
+        "code" : {
+          "path" : "functions/zoho_analytics_datastore_sync_import_handler.zip"
+        },
+        "configuration" : {
+          "environment" : {
+            "variables" : {
+              "ANALYTICS_CONNECTION_NAME": "YOUR ANALYTICS_CONNECTION_NAME",
+              "ORG_ID" : "YOUR ORG_ID",
+              "WORKSPACE_ID" : "YOUR WORKSPACE_ID",
+              "ZOHO_REGION" : "us"
+            }
+           },
+          "memory" : 256
+        },
+        "type" : "job",
+        "name" : "zoho_analytics_datastore_sync_import_handler"
+      },
+      "dependsOn" : [ ]
+    } ],
+    "SchedulingJobpool" : [ {
+      "type" : "SchedulingJobpool",
+      "name" : "AnalyticsTableImport",
+      "properties" : {
+        "name" : "AnalyticsTableImport",
+        "type" : "Function",
+        "capacity" : {
+          "memory" : 256
+        }
       },
       "dependsOn" : [ ]
     } ],

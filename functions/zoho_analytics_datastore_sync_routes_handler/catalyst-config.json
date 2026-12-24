@@ -1,14 +1,14 @@
 {
 	"deployment": {
 		"name": "zoho_analytics_datastore_sync_routes_handler",
-		"stack": "node16",
+		"stack": "node24",
 		"type": "advancedio",
 		"env_variables": {
-			"CLIENT_ID": "YOUR CLIENT_ID",
-			"CLIENT_SECRET": "YOUR CLIENT_SECRET",
-			"REFRESH_TOKEN": "YOUR REFRESH_TOKEN",
-			"AUTH_HOST" : "https://accounts.zoho.com/oauth/v2/token",
-			"CODELIB_SECRET_KEY" : "CODELIB_FAKE_KEY"
+			"ANALYTICS_CONNECTION_NAME": "YOUR ANALYTICS_CONNECTION_NAME",
+			"ORG_ID" : "YOUR ORG_ID",
+			"WORKSPACE_ID" : "YOUR WORKSPACE_ID",
+			"CODELIB_SECRET_KEY" : "CODELIB_FAKE_KEY",
+			"ZOHO_REGION" : "us"
 		}
 	},
 	"execution": {
