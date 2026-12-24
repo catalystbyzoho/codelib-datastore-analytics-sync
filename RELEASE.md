@@ -1,0 +1,13 @@
+Catalyst Event Listeners have been replaced with Signals, and table imports now run as Job functions
+
+Changes:
+
+1. New Job function zoho_analytics_datastore_sync_import_handler does the import, in the job pool AnalyticsTableImport, which the CodeLib creates (type Function, 256 MB, one import job at a time). /import checks the table, creates its Analytics table if needed and submits the first job. Each job reads the table in ROWID order and imports batches of up to 3,000 rows (or about 10 MB) for 10 minutes, then hands the rest to the next job. Batches are half a second apart, and a batch that Zoho Analytics rejects as busy (429, 5xx or a failed connection) is sent again after 30, 60 and 120 seconds before the import stops. Bulk Read, the CSV upload and the callbacks are gone, so a table of any size can be imported.
+2. Imports use updateadd on ROWID, so importing a table again updates its rows instead of duplicating them. A table with no rows is rejected with 400.
+3. The Cache segment only marks the tables being imported, with a 6 hour expiry renewed by every batch. To stop an import, delete the table's key (Analytics_<tableName>) from the ZohoAnalyticsDatastoreSync segment; the next job stops.
+4. zoho_analytics_datastore_sync_record_handler receives Data Store events from a Signals rule, finds each table's Analytics table by name (creating it when there is none), and syncs each delivery with one add-or-update import and one delete per table. When a row changes more than once in a delivery, only its latest change is applied.
+5. Zoho Analytics is reached through a Catalyst connection named by ANALYTICS_CONNECTION_NAME, in the data centre set by ZOHO_REGION (us, eu, in, au, jp, cn, ca or sa), for the one workspace set by ORG_ID and WORKSPACE_ID. Each Data Store table syncs to the Analytics table with the same name.
+6. /import takes tableName, and /row takes tableName, rowId (as a string) and action: insert, update or delete. Every field is checked for type, length and pattern; an invalid one is rejected with 400.
+7. Fixed: /row no longer continues after "Row not found", and a second /import of a table that is already importing no longer cancels the running import.
+8. Missing ANALYTICS_CONNECTION_NAME, ORG_ID, WORKSPACE_ID, ZOHO_REGION or (routes handler) CODELIB_SECRET_KEY fails the function at startup.
+9. Replaced the bundled Zoho Analytics client with a small client for the calls used, removed the request, axios, adm-zip and placeholder fs, https and querystring packages, and updated all functions to the node24 stack, zcatalyst-sdk-node to 3.4.0 and express to 5.3.0.

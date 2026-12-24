@@ -1,0 +1,16 @@
+{
+	"deployment": {
+		"name": "zoho_analytics_datastore_sync_import_handler",
+		"stack": "node24",
+		"type": "job",
+		"env_variables": {
+			"ANALYTICS_CONNECTION_NAME": "YOUR ANALYTICS_CONNECTION_NAME",
+			"ORG_ID" : "YOUR ORG_ID",
+			"WORKSPACE_ID" : "YOUR WORKSPACE_ID",
+			"ZOHO_REGION" : "us"
+	}
+	},
+	"execution": {
+		"main": "index.js"
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"name": "zoho_analytics_datastore_sync_import_handler",
+	"version": "1.0.0",
+	"main": "index.js",
+	"author": "solutions@zohocatalyst.com",
+	"dependencies": {
+		"zcatalyst-sdk-node": "3.4.0"
+	}
+}
